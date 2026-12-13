@@ -4,12 +4,11 @@ config.yaml
 *.key
 *.enc
 *.db
-!credentials.enc
 
 # Python 缓存
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# GitHub 上传凭据
-github_token.txt
+# 本地运行日志
+run/
