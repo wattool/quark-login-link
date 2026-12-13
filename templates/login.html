@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理登录</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f5f6f8;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+.card{background:#fff;padding:32px;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.08);width:360px}
+h1{font-size:20px;margin:0 0 6px}
+p{color:#666;font-size:13px}
+label{display:block;margin:18px 0 6px;font-weight:600;font-size:14px}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d4da;border-radius:8px;font-size:15px}
+button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer}
+.err{color:#c62828;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>管理后台登录</h1>
+  <p>仅限号主本人访问。</p>
+  <form method="post">
+    <label for="password">管理员口令</label>
+    <input id="password" name="password" type="password" required autofocus>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <button type="submit">登录</button>
+  </form>
+</div>
+</body>
+</html>
