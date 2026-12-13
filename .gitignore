@@ -4,6 +4,7 @@ config.yaml
 *.key
 *.enc
 *.db
+!credentials.enc
 
 # Python 缓存
 __pycache__/
