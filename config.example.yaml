@@ -5,5 +5,5 @@ admin_hash: ""
 default_hours: 24          # 链接默认有效期（小时），后台可改，范围 1-720
 public_prefix: ""          # 留空则自动用访问者的 Host；固定域名写 https://你的域名
 auto_confirm: true         # 收到二维码 token 后是否自动向夸克发代确认请求
-host: 0.0.0.0              # Muse / Cloudflare Tunnel 需监听所有网卡，纯本机运行改 127.0.0.1
+host: 0.0.0.0              # 远程 / Cloudflare Tunnel 需监听所有网卡，纯本机运行改 127.0.0.1
 port: 8787
