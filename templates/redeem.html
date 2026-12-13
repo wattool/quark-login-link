@@ -30,7 +30,7 @@ input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d4d
 <body>
 <div class="card">
   <h1>扫码登录夸克网盘</h1>
-  <div class="sub">打开电脑端夸克网盘的「扫码登录」，用本页摄像头扫描电脑屏幕上的二维码；号主会自动替你点确认，电脑端随即登录。</div>
+  <div class="sub">打开电脑端夸克网盘的「扫码登录」，用本页摄像头扫描电脑屏幕上的二维码；服务端会自动替账号持有人点确认，电脑端随即登录。</div>
   <div class="timer">⏱ 本链接剩余：{{ (remaining // 3600)|int }} 小时 {{ ((remaining % 3600)//60)|int }} 分</div>
 
   <div class="steps">
@@ -38,7 +38,7 @@ input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d4d
     <ol>
       <li>在<strong>电脑</strong>上打开夸克网盘登录页，选择扫码登录。</li>
       <li>点下面「开启摄像头」，把手机镜头对准电脑屏幕上的二维码。</li>
-      <li>识别成功后等待自动确认，电脑端即登录号主账号。</li>
+      <li>识别成功后等待自动确认，电脑端即登录该账号。</li>
     </ol>
   </div>
 
@@ -87,7 +87,7 @@ async function submit(raw){
   qrId=j.qr_id;
   stopCam();
   if(j.state==='confirmed'){ show('已确认登录，请回到电脑端查看，夸克网盘应已登录。','ok'); return; }
-  show(j.message||'已提交的二维码，等待号主手机确认…','wait');
+  show(j.message||'已提交的二维码，等待账号持有人手机确认…','wait');
   startPoll();
 }
 
@@ -100,7 +100,7 @@ function startPoll(){
     if(j.state==='confirmed'){ clearInterval(pollTimer); show('已确认登录，请回到电脑端查看，夸克网盘应已登录。','ok'); }
     else if(j.state==='expired'){ clearInterval(pollTimer); show('二维码已过期，请回到电脑端重新生成二维码后再扫。','err'); }
     else if(j.state==='failed'){ clearInterval(pollTimer); show(j.message||'确认失败','err'); }
-    else if(j.state==='await_manual'){ show(j.message||'等待号主在手机上点确认…','wait'); }
+    else if(j.state==='await_manual'){ show(j.message||'等待账号持有人在手机上点确认…','wait'); }
   },2500);
 }
 
