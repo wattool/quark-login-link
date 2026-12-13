@@ -7,10 +7,10 @@
 本机已把代码打包好（不含 `data/` 等敏感文件）。把 `quark-login-link` 整个目录上传到 Muse 能访问的地方即可。若 Muse 支持从 Git 拉取，填仓库地址：
 
 ```
-<代码链接>
+https://github.com/wattool/quark-login-link
 ```
 
-仓库是私有的，只有号主本人可见。
+仓库是私有的，只有号主本人可见。克隆需要带 token：`git clone https://<你的token>@github.com/wattool/quark-login-link.git`（token 用完后在 GitHub 设置里删除即可）。Muse 若支持私有仓库导入，填这个地址并附上 token。
 
 ## 二、安装 Python 依赖
 
