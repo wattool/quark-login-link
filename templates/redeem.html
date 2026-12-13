@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扫码登录 · 夸克网盘</title>
+<style>
+body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#222;margin:0;padding:24px 16px}
+.card{max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
+h1{font-size:20px;margin:0 0 8px}
+.sub{color:#666;font-size:13px;line-height:1.7;margin-bottom:18px}
+.timer{background:#fff8e1;color:#8a5a00;padding:9px 14px;border-radius:8px;font-size:13px;margin-bottom:18px}
+.steps{background:#f8f9fb;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.9;color:#444;margin-bottom:18px}
+.steps b{color:#222}
+.steps ol{margin:6px 0 0;padding-left:20px}
+#camWrap{position:relative;width:100%;aspect-ratio:1;background:#111;border-radius:10px;overflow:hidden;display:none}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanframe{position:absolute;inset:12%;border:2px dashed rgba(255,255,255,.7);border-radius:8px;pointer-events:none}
+button{margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#1a73e8;color:#fff;font-size:14px;cursor:pointer}
+button.ghost{background:#eef1f5;color:#333}
+button:disabled{opacity:.5;cursor:default}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d4da;border-radius:8px;font-size:14px}
+.msg{margin-top:14px;padding:12px 14px;border-radius:8px;font-size:14px;display:none;line-height:1.6}
+.msg.ok{display:block;background:#e6f4ea;color:#137333}
+.msg.err{display:block;background:#fce8e6;color:#c5221f}
+.msg.wait{display:block;background:#fef7e0;color:#8a5a00}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>扫码登录夸克网盘</h1>
+  <div class="sub">打开电脑端夸克网盘的「扫码登录」，用本页摄像头扫描电脑屏幕上的二维码；号主会自动替你点确认，电脑端随即登录。</div>
+  <div class="timer">⏱ 本链接剩余：{{ (remaining // 3600)|int }} 小时 {{ ((remaining % 3600)//60)|int }} 分</div>
+
+  <div class="steps">
+    <b>操作步骤</b>
+    <ol>
+      <li>在<strong>电脑</strong>上打开夸克网盘登录页，选择扫码登录。</li>
+      <li>点下面「开启摄像头」，把手机镜头对准电脑屏幕上的二维码。</li>
+      <li>识别成功后等待自动确认，电脑端即登录号主账号。</li>
+    </ol>
+  </div>
+
+  <button id="btnCam" type="button">开启摄像头扫码</button>
+  <button id="btnShot" class="ghost" type="button">从相册截图识别</button>
+  <input id="shotInput" type="file" accept="image/*" class="hidden">
+
+  <div id="camWrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas" class="hidden"></canvas>
+    <div class="scanframe"></div>
+  </div>
+
+  <div style="margin-top:20px">
+    <label style="font-size:13px;font-weight:600">扫码失败？手动粘贴二维码链接或 token</label>
+    <input id="manual" placeholder="https://su.quark.cn/4_eMHBJ?token=sta... 或 sta...">
+    <button id="btnManual" class="ghost" type="button">提交</button>
+  </div>
+
+  <div id="msg" class="msg"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+const LINK_TOKEN = "{{ link_token }}";
+const camWrap=document.getElementById('camWrap');
+const video=document.getElementById('video');
+const canvas=document.getElementById('canvas');
+const msg=document.getElementById('msg');
+let stream=null, scanning=false, pollTimer=null, qrId=null;
+
+function show(text,cls){ msg.textContent=text; msg.className='msg '+cls; }
+function extract(raw){
+  raw=(raw||'').trim();
+  if(/^[A-Za-z0-9_-]+$/.test(raw)) return raw;
+  try{ return new URL(raw).searchParams.get('token'); }catch(e){ return null; }
+}
+
+async function submit(raw){
+  const token=extract(raw);
+  if(!token){ show('无法识别二维码，请粘贴完整链接或 sta 开头的 token','err'); return; }
+  const body=new URLSearchParams({token:token});
+  const r=await fetch('/l/'+LINK_TOKEN+'/qr',{method:'POST',body});
+  let j; try{ j=await r.json(); }catch(e){ show('提交失败：服务端返回异常','err'); return; }
+  if(!j.ok && !j.qr_id){ show(j.message||'提交失败','err'); return; }
+  qrId=j.qr_id;
+  stopCam();
+  if(j.state==='confirmed'){ show('已确认登录，请回到电脑端查看，夸克网盘应已登录。','ok'); return; }
+  show(j.message||'已提交的二维码，等待号主手机确认…','wait');
+  startPoll();
+}
+
+function startPoll(){
+  clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{
+    if(!qrId) return;
+    const r=await fetch('/l/'+LINK_TOKEN+'/qr/'+qrId+'/status');
+    const j=await r.json();
+    if(j.state==='confirmed'){ clearInterval(pollTimer); show('已确认登录，请回到电脑端查看，夸克网盘应已登录。','ok'); }
+    else if(j.state==='expired'){ clearInterval(pollTimer); show('二维码已过期，请回到电脑端重新生成二维码后再扫。','err'); }
+    else if(j.state==='failed'){ clearInterval(pollTimer); show(j.message||'确认失败','err'); }
+    else if(j.state==='await_manual'){ show(j.message||'等待号主在手机上点确认…','wait'); }
+  },2500);
+}
+
+function stopCam(){ scanning=false; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } camWrap.style.display='none'; }
+
+function tick(){
+  if(!scanning) return;
+  if(video.readyState>=2 && typeof jsQR!=='undefined'){
+    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+    const ctx=canvas.getContext('2d'); ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const code=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+    if(code && code.data){ scanning=false; submit(code.data); return; }
+  }
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('btnCam').onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    video.srcObject=stream; await video.play(); camWrap.style.display='block'; scanning=true; tick();
+  }catch(e){ show('摄像头不可用，请用「从相册截图识别」或手动粘贴 token','err'); }
+};
+document.getElementById('btnShot').onclick=()=>document.getElementById('shotInput').click();
+document.getElementById('shotInput').onchange=(e)=>{
+  const file=e.target.files[0]; if(!file) return;
+  const img=new Image();
+  img.onload=()=>{
+    const w=img.width,h=img.height; canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext('2d'); ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,w,h);
+    const code=typeof jsQR!=='undefined' ? jsQR(data.data,w,h) : null;
+    if(code && code.data) submit(code.data);
+    else show('截图里没识别到二维码，请确认截图清晰、完整后重试','err');
+  };
+  img.src=URL.createObjectURL(file);
+};
+document.getElementById('btnManual').onclick=()=>submit(document.getElementById('manual').value);
+</script>
+</body>
+</html>
