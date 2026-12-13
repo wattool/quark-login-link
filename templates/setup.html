@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>初始化 · 夸克登录态发放</title>
+<style>
+body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#f5f6f8;color:#222;margin:0;padding:40px 16px}
+.card{max-width:440px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+h1{font-size:20px;margin:0 0 8px}
+p{color:#666;font-size:14px;line-height:1.6}
+label{display:block;margin:18px 0 6px;font-size:14px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d4da;border-radius:8px;font-size:15px}
+button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:#1a73e8;color:#fff;font-size:15px;cursor:pointer}
+.err{color:#c62828;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>初始化管理员口令</h1>
+  <p>这是第一次启动。请设置一个至少 8 位的口令，用于进入管理后台、生成链接和保存登录态。</p>
+  <form method="post">
+    <label for="password">管理员口令</label>
+    <input id="password" name="password" type="password" minlength="8" required autofocus>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <button type="submit">设置并进入</button>
+  </form>
+</div>
+</body>
+</html>
