@@ -74,7 +74,7 @@ def token_status(token):
 def confirm_token(token, cred=None):
     cred = cred or cookie_store.load_confirm_cred()
     if not cred or not cred.get("sign_wg") or not cred.get("kps_wg"):
-        return False, "号主尚未录入代确认凭据"
+        return False, "尚未录入代确认凭据"
     if not token or not re.fullmatch(r"[A-Za-z0-9_-]+", token):
         return False, "二维码 token 格式无效"
     now_ms = int(time.time() * 1000)
